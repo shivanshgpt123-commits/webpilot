@@ -1,0 +1,38 @@
+services:
+  demo:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: webpilot-demo
+    ports:
+      - "5500:5500"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1:5500/demo/ || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+
+  browser:
+    image: lscr.io/linuxserver/chromium:latest
+    container_name: webpilot-browser
+    depends_on:
+      demo:
+        condition: service_healthy
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=Etc/UTC
+      - TITLE=WebPilot AI
+      - CHROME_CLI=--load-extension=/extension --no-first-run --new-window http://demo:5500/demo/
+    volumes:
+      - ./extension:/extension:ro
+      - chromium_config:/config
+    ports:
+      - "3000:3000"
+      - "3001:3001"
+    shm_size: "1gb"
+    restart: unless-stopped
+
+volumes:
+  chromium_config:
